@@ -8,7 +8,7 @@ scummvm-remaster runs classic adventures through ScummVM and adds a launcher for
 
 The tested game is *Indiana Jones and the Fate of Atlantis* (1992), Korean and English editions. Other ScummVM games can be added the usual way, but they have not been tested. Please report problems in [Issues](https://github.com/gerosyab/scummvm-remaster/issues).
 
-This repository does not include game data. Use a copy of the game files you already own.
+This repository does not include game data. Use a copy of the game files you already own. The Windows package is on [Releases](https://github.com/gerosyab/scummvm-remaster/releases). macOS and Linux builds are produced from the same source.
 
 ![Korean subtitles with the Galmuri font](docs/images/play-korean.png)
 
