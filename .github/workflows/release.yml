@@ -54,8 +54,13 @@ jobs:
             mingw-w64-ucrt-x86_64-libvorbis mingw-w64-ucrt-x86_64-flac
             mingw-w64-ucrt-x86_64-libmad
 
-      - name: Fetch ONNX Runtime
-        shell: bash
+      - name: Fetch ONNX Runtime on Unix
+        if: runner.os != 'Windows'
+        run: bash tools/fetch_ort.sh
+
+      - name: Fetch ONNX Runtime on Windows
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
         run: bash tools/fetch_ort.sh
 
       - name: Build engine on Unix

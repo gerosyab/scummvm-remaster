@@ -38,8 +38,18 @@ if [ ! -d "$AI/ort" ]; then
   mkdir -p "$AI/unpack"
   if [[ "$URL" == *.zip ]]; then
     fetch "$URL" "$AI/$PKG.zip"
-    if command -v unzip >/dev/null; then unzip -q "$AI/$PKG.zip" -d "$AI/unpack"
-    else powershell -NoProfile -Command "Expand-Archive -Force '$AI/$PKG.zip' '$AI/unpack'"
+    if command -v unzip >/dev/null; then
+      unzip -q "$AI/$PKG.zip" -d "$AI/unpack"
+    elif command -v python3 >/dev/null; then
+      python3 -m zipfile -e "$AI/$PKG.zip" "$AI/unpack"
+    else
+      zip_path="$AI/$PKG.zip"
+      unpack_path="$AI/unpack"
+      if command -v cygpath >/dev/null; then
+        zip_path="$(cygpath -w "$zip_path")"
+        unpack_path="$(cygpath -w "$unpack_path")"
+      fi
+      powershell -NoProfile -Command "Expand-Archive -Force '$zip_path' '$unpack_path'"
     fi
   else
     fetch "$URL" "$AI/$PKG.tgz"
