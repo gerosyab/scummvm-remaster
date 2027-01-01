@@ -4,7 +4,7 @@
 [![ScummVM](https://img.shields.io/badge/ScummVM-2026.4.0-informational.svg)](https://www.scummvm.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#요구-사항)
 
-ScummVM으로 고전 어드벤처를 실행하면서, 한글 글꼴·화면 업스케일·음악을 따로 고를 수 있게 한 프로젝트입니다. 게임 실행 파일 자체는 ScummVM이고, 이 저장소는 그 위에 패치와 런처, 글꼴, 셰이더, 사운드폰트를 얹습니다. Windows와 Linux용 미리 빌드 파일은 [Releases](https://github.com/gerosyab/scummvm-remaster/releases)에 있습니다. macOS는 소스에서 엔진을 빌드해 실행합니다.
+ScummVM으로 고전 어드벤처를 실행하면서, 한글 글꼴·화면 업스케일·음악을 따로 고를 수 있게 한 프로젝트입니다. 게임 실행 파일 자체는 ScummVM이고, 이 저장소는 그 위에 패치와 런처, 글꼴, 셰이더, 사운드폰트를 얹습니다. Windows, Linux, Apple Silicon macOS용 미리 빌드 파일은 [Releases](https://github.com/gerosyab/scummvm-remaster/releases)에 있습니다. Intel Mac은 소스에서 엔진을 빌드해 실행합니다.
 
 검증한 게임은 **인디아나 존스: 아틀란티스의 운명**(1992) 한글판과 영어판입니다. 다른 ScummVM 게임은 공식 ScummVM과 같은 방식으로 추가해 실행할 수 있게 열어 두었지만, 아직 시험하지 않았습니다. 문제가 있으면 [이슈](https://github.com/gerosyab/scummvm-remaster/issues)로 알려 주세요.
 
@@ -125,7 +125,7 @@ Git 저장소에는 엔진 실행 파일과 `Indiana4.exe`가 없습니다. 바�
 
 미리 빌드한 파일을 쓰는 경우:
 
-1. [Releases](https://github.com/gerosyab/scummvm-remaster/releases)에서 압축 파일을 받습니다. Windows는 `scummvm-remaster-windows-x64.zip`, Linux는 `scummvm-remaster-linux-x64.tar.gz`입니다. macOS는 같은 소스에서 `bash tools/build_engine.sh`로 엔진을 빌드한 뒤 `./indiana4.sh`로 실행합니다. Linux 패키지를 풀면 `python3`와 `python3-tk`가 필요합니다.
+1. [Releases](https://github.com/gerosyab/scummvm-remaster/releases)에서 압축 파일을 받습니다. Windows는 `scummvm-remaster-windows-x64.zip`, Linux는 `scummvm-remaster-linux-x64.tar.gz`, Apple Silicon Mac은 `scummvm-remaster-macos-arm64.tar.gz`입니다. Intel Mac은 같은 소스에서 `bash tools/build_engine.sh`로 엔진을 빌드한 뒤 `./indiana4.sh`로 실행합니다. Linux와 macOS 패키지는 `python3`와 tkinter가 필요합니다.
 2. 압축을 풉니다.
 3. 게임 파일을 넣습니다. 자세한 내용은 [게임 파일](#게임-파일)을 보세요.
    - 한글판: `games/atlantis-ko/`

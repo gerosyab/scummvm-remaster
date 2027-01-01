@@ -8,7 +8,7 @@ scummvm-remaster runs classic adventures through ScummVM and adds a launcher for
 
 The tested game is *Indiana Jones and the Fate of Atlantis* (1992), Korean and English editions. Other ScummVM games can be added the usual way, but they have not been tested. Please report problems in [Issues](https://github.com/gerosyab/scummvm-remaster/issues).
 
-This repository does not include game data. Use a copy of the game files you already own. Windows and Linux packages are on [Releases](https://github.com/gerosyab/scummvm-remaster/releases). macOS builds are produced from the same source.
+This repository does not include game data. Use a copy of the game files you already own. Windows, Linux, and Apple Silicon macOS packages are on [Releases](https://github.com/gerosyab/scummvm-remaster/releases). Intel Mac builds are produced from the same source.
 
 ![Korean subtitles with the Galmuri font](docs/images/play-korean.png)
 
@@ -57,7 +57,7 @@ The Git repository does not contain the engine executable or `Indiana4.exe`. Dow
 
 Using a prebuilt package:
 
-1. Download the archive from [Releases](https://github.com/gerosyab/scummvm-remaster/releases). Windows uses `scummvm-remaster-windows-x64.zip` and Linux uses `scummvm-remaster-linux-x64.tar.gz`. On macOS, build the engine from the same source with `bash tools/build_engine.sh`, then run `./indiana4.sh`. The Linux package needs `python3` and `python3-tk`.
+1. Download the archive from [Releases](https://github.com/gerosyab/scummvm-remaster/releases). Windows uses `scummvm-remaster-windows-x64.zip`, Linux uses `scummvm-remaster-linux-x64.tar.gz`, and Apple Silicon Macs use `scummvm-remaster-macos-arm64.tar.gz`. On an Intel Mac, build the engine from the same source with `bash tools/build_engine.sh`, then run `./indiana4.sh`. The Linux and macOS packages need `python3` and tkinter.
 2. Extract it.
 3. Put the game files in place:
    - Korean edition: `games/atlantis-ko/`
