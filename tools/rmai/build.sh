@@ -1,7 +1,7 @@
 #!/bin/bash
 # Build the DirectML upscaler runtime into models/.
 set -e
-ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 AI="${AI:-$ROOT/.tools/ai}"
 DST="$ROOT/models"
 cd "$ROOT/tools/rmai"

@@ -20,4 +20,6 @@ make -j"$(nproc)"
 mkdir -p "$DST"
 cp scummvm.exe "$DST/scummvm.exe"
 strip "$DST/scummvm.exe" || true
+# The engine needs the MSYS2 UCRT64 runtime DLLs next to scummvm.exe.
+ldd scummvm.exe | awk '/ucrt64|mingw64/ {print $3}' | xargs -I{} cp -u {} "$DST/"
 echo "installed $DST/scummvm.exe"
