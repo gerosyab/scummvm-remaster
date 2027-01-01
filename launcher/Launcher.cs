@@ -15,7 +15,7 @@ namespace Indiana
     class Edition
     {
         public string Id, Name, DataDir, Language;
-        public override string ToString() { return Name; }
+        public override string ToString() { return Id == "ko" ? Lang.T("koEdition") : Lang.T("enEdition"); }
     }
 
     class SaveSlot
@@ -27,8 +27,8 @@ namespace Indiana
 
         public override string ToString()
         {
-            string label = Slot == 0 ? "자동" : Slot.ToString("00");
-            string play = PlaySeconds > 0 ? string.Format("  ·  플레이 {0}:{1:00}", PlaySeconds / 3600, PlaySeconds / 60 % 60) : "";
+            string label = Slot == 0 ? Lang.T("auto") : Slot.ToString("00");
+            string play = PlaySeconds > 0 ? string.Format("  ·  " + Lang.T("playTime") + " {0}:{1:00}", PlaySeconds / 3600, PlaySeconds / 60 % 60) : "";
             return string.Format("[{0}]  {1}   ({2:yyyy-MM-dd HH:mm}){3}", label, Title, Modified, play);
         }
     }
@@ -62,8 +62,8 @@ namespace Indiana
 
         public static void Setup(Edition e)
         {
-            if (!File.Exists(Engine)) throw new FileNotFoundException("ScummVM 실행 파일이 없어: " + Engine);
-            if (!File.Exists(Path.Combine(e.DataDir, "ATLANTIS.000"))) throw new FileNotFoundException(e.Name + " 게임 파일이 없어: " + e.DataDir);
+            if (!File.Exists(Engine)) throw new FileNotFoundException(Lang.T("missingEngine") + Engine);
+            if (!File.Exists(Path.Combine(e.DataDir, "ATLANTIS.000"))) throw new FileNotFoundException(e + Lang.T("missingGame") + e.DataDir);
 
             Directory.CreateDirectory(Saves(e));
             Directory.CreateDirectory(Sessions(e));
@@ -75,7 +75,7 @@ namespace Indiana
                 int scale = Math.Max(2, Math.Min(4, Math.Min((wa.Width - 40) / 320, (wa.Height - 80) / 240)));
                 string ini = string.Join("\r\n", new[] {
                     "[scummvm]",
-                    "gui_language=ko_KR",
+                    "gui_language=" + Lang.GuiLanguage,
                     "gui_theme=scummremastered",
                     "fullscreen=false",
                     "aspect_ratio=true",
@@ -112,11 +112,12 @@ namespace Indiana
             else
             {
                 // Keep stored paths valid if the project folder was moved.
-                string ini = File.ReadAllText(Config(e), Encoding.UTF8);
+                string raw = File.ReadAllText(Config(e), Encoding.UTF8);
+                string ini = Regex.Replace(raw, @"(?m)^gui_language=[^\r\n]*", "gui_language=" + Lang.GuiLanguage);
                 string fixedIni = Regex.Replace(ini, @"(?m)^path=[^\r\n]*", m => "path=" + e.DataDir);
                 fixedIni = Regex.Replace(fixedIni, @"(?m)^savepath=[^\r\n]*", m => "savepath=" + Saves(e));
                 fixedIni = Regex.Replace(fixedIni, @"(?m)^screenshotpath=[^\r\n]*", m => "screenshotpath=" + Path.Combine(Profile(e), "screenshots"));
-                if (fixedIni != ini) File.WriteAllText(Config(e), fixedIni, new UTF8Encoding(false));
+                if (fixedIni != raw) File.WriteAllText(Config(e), fixedIni, new UTF8Encoding(false));
             }
 
             if (e.Id == "ko" && !Directory.Exists(Legacy(e))) ImportLegacy(e);
@@ -143,7 +144,7 @@ namespace Indiana
                 if (data == null) continue;
                 while (File.Exists(SlotPath(e, next))) next++;
                 if (next > 99) break;
-                byte[] name = Encoding.UTF8.GetBytes("기존 세이브 (2019)");
+                byte[] name = Encoding.UTF8.GetBytes(Lang.T("legacySave"));
                 Array.Clear(data, 12, 32);
                 Array.Copy(name, 0, data, 12, Math.Min(name.Length, 31));
                 string dst = SlotPath(e, next++);
@@ -193,7 +194,9 @@ namespace Indiana
                 if (d == null) continue;
                 int len = Array.IndexOf(d, (byte)0, 12, 32);
                 len = len < 0 ? 32 : len - 12;
-                var s = new SaveSlot { Slot = slot, File = f, Title = Encoding.UTF8.GetString(d, 12, len), Modified = File.GetLastWriteTime(f) };
+                string title = Encoding.UTF8.GetString(d, 12, len);
+                if (title == "기존 세이브 (2019)" || title == "Imported save (2019)") title = Lang.T("legacySave");
+                var s = new SaveSlot { Slot = slot, File = f, Title = title, Modified = File.GetLastWriteTime(f) };
                 int o = 44;
                 if (d.Length > o + 8 && Encoding.ASCII.GetString(d, o, 4) == "THMB") o += BE(d, o + 4);
                 if (o > 0 && d.Length > o + 20 && Encoding.ASCII.GetString(d, o, 4) == "INFO") s.PlaySeconds = BE(d, o + 16);
@@ -263,19 +266,21 @@ namespace Indiana
 
     class LauncherForm : Form
     {
-        ComboBox edition = new ComboBox();
+        ComboBox edition = new ComboBox(), language = new ComboBox();
         Button cont = new Button(), fresh = new Button(), load = new Button();
         ListBox saves = new ListBox();
-        Label status = new Label();
+        Label status = new Label(), cap = new Label();
+        Button settingsBtn, scummBtn, saveBtn, logBtn;
         List<SaveSlot> slots = new List<SaveSlot>();
+        bool filling;
 
         Edition Current { get { return (Edition)edition.SelectedItem; } }
 
         public LauncherForm()
         {
-            Text = "인디아나 존스: 아틀란티스의 운명";
-            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            Font = new Font("Malgun Gothic", 10f);
+            Text = Lang.T("title");
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
+            Font = new Font(Lang.En ? "Segoe UI" : "Malgun Gothic", 10f);
             SuspendLayout();
             AutoScaleDimensions = new SizeF(96f, 96f);
             AutoScaleMode = AutoScaleMode.Dpi;
@@ -298,44 +303,83 @@ namespace Indiana
             edition.Dock = DockStyle.Fill;
             foreach (var e in Game.Editions)
                 if (File.Exists(Path.Combine(e.DataDir, "ATLANTIS.000"))) edition.Items.Add(e);
-            grid.Controls.Add(edition, 0, 0); grid.SetColumnSpan(edition, 2);
+            language.DropDownStyle = ComboBoxStyle.DropDownList;
+            language.Dock = DockStyle.Fill;
+            language.Items.AddRange(new object[] { "한국어", "English" });
+            var top = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = true };
+            top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 70));
+            top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30));
+            top.Controls.Add(edition, 0, 0);
+            top.Controls.Add(language, 1, 0);
+            grid.Controls.Add(top, 0, 0); grid.SetColumnSpan(top, 2);
 
-            cont.Text = "이어하기"; cont.Dock = DockStyle.Fill; cont.Font = new Font(Font, FontStyle.Bold);
-            fresh.Text = "새 게임"; fresh.Dock = DockStyle.Fill;
+            cont.Dock = DockStyle.Fill; cont.Font = new Font(Font, FontStyle.Bold);
+            fresh.Dock = DockStyle.Fill;
             grid.Controls.Add(cont, 0, 1); grid.Controls.Add(fresh, 1, 1);
 
-            var cap = new Label { Text = "세이브 (더블클릭으로 불러오기)", AutoSize = true, Margin = new Padding(3, 10, 3, 3) };
+            cap.AutoSize = true; cap.Margin = new Padding(3, 10, 3, 3);
             grid.Controls.Add(cap, 0, 2); grid.SetColumnSpan(cap, 2);
             saves.Dock = DockStyle.Fill; saves.IntegralHeight = false;
             grid.Controls.Add(saves, 0, 3); grid.SetColumnSpan(saves, 2);
 
-            load.Text = "선택한 세이브 불러오기"; load.Dock = DockStyle.Fill;
+            load.Dock = DockStyle.Fill;
             grid.Controls.Add(load, 0, 4); grid.SetColumnSpan(load, 2);
             var tools = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, Margin = Padding.Empty };
-            tools.Controls.Add(Tool("리마스터 설정", () =>
+            settingsBtn = Tool("", () =>
             {
                 Game.Setup(Current);
                 using (var f = new SettingsForm(Game.Config(Current))) f.ShowDialog(this);
-            }));
-            tools.Controls.Add(Tool("ScummVM 설정", () => Run(null, true)));
-            tools.Controls.Add(Tool("세이브 폴더", () => Open(Game.Saves(Current))));
-            tools.Controls.Add(Tool("실행 로그", () => Open(Game.Sessions(Current))));
+            });
+            scummBtn = Tool("", () => Run(null, true));
+            saveBtn = Tool("", () => Open(Game.Saves(Current)));
+            logBtn = Tool("", () => Open(Game.Sessions(Current)));
+            tools.Controls.AddRange(new Control[] { settingsBtn, scummBtn, saveBtn, logBtn });
             grid.Controls.Add(tools, 0, 5); grid.SetColumnSpan(tools, 2);
 
             status.AutoSize = true;
-            status.Text = "F5 메뉴 · F7 리마스터 설정 · F9 업스케일 · F10 비교 · F11 켜기/끄기";
             grid.Controls.Add(status, 0, 6); grid.SetColumnSpan(status, 2);
             Controls.Add(grid);
             ResumeLayout(false);
             PerformLayout();
+            ApplyLanguage();
+            Theme.Apply(this);
 
+            language.SelectedIndexChanged += (s, a) =>
+            {
+                if (filling) return;
+                Lang.Save(language.SelectedIndex == 1 ? "en" : "ko");
+                Font = new Font(Lang.En ? "Segoe UI" : "Malgun Gothic", 10f);
+                ApplyLanguage();
+                Theme.Apply(this);
+                Reload();
+            };
             edition.SelectedIndexChanged += (s, a) => Reload();
             cont.Click += (s, a) => { if (slots.Count > 0) Run(slots[0].Slot, false); };
             fresh.Click += (s, a) => Run(null, false);
             load.Click += (s, a) => LoadSelected();
             saves.DoubleClick += (s, a) => LoadSelected();
             saves.SelectedIndexChanged += (s, a) => load.Enabled = saves.SelectedIndex >= 0;
+            filling = true;
+            language.SelectedIndex = Lang.En ? 1 : 0;
+            filling = false;
             edition.SelectedIndex = 0;
+        }
+
+        void ApplyLanguage()
+        {
+            Text = Lang.T("title");
+            cont.Text = Lang.T("continue");
+            fresh.Text = Lang.T("newGame");
+            cap.Text = Lang.T("saves");
+            load.Text = Lang.T("loadSave");
+            settingsBtn.Text = Lang.T("settings");
+            scummBtn.Text = Lang.T("scummSettings");
+            saveBtn.Text = Lang.T("saveFolder");
+            logBtn.Text = Lang.T("logs");
+            status.Text = Lang.T("status");
+            int keep = edition.SelectedIndex;
+            for (int i = 0; i < edition.Items.Count; i++) edition.Items[i] = edition.Items[i];
+            if (keep >= 0) edition.SelectedIndex = keep;
         }
 
         Button Tool(string text, Action act)
@@ -360,7 +404,7 @@ namespace Indiana
             if (slots.Count > 0) saves.SelectedIndex = 0;
             cont.Enabled = slots.Count > 0;
             load.Enabled = saves.SelectedIndex >= 0;
-            cont.Text = slots.Count > 0 ? "이어하기\n" + slots[0].Title : "이어하기 (세이브 없음)";
+            cont.Text = slots.Count > 0 ? Lang.T("continue") + "\n" + slots[0].Title : Lang.T("continueEmpty");
             AcceptButton = slots.Count > 0 ? cont : fresh;
             ActiveControl = AcceptButton as Control;
         }
@@ -402,7 +446,7 @@ namespace Indiana
                     if (session != null && code != 0)
                     {
                         var r = MessageBox.Show(this,
-                            string.Format("게임이 비정상 종료됐어 (0x{0:X8}).\n로그와 실행 전 세이브 사본을 남겨뒀어.\n\n{1}\n\n폴더를 열까?", code, session),
+                            string.Format(Lang.T("crash"), code, session),
                             Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
                         if (r == DialogResult.Yes) Open(session);
                     }
@@ -422,7 +466,28 @@ namespace Indiana
         static int Main(string[] args)
         {
             SetProcessDPIAware();
+            Lang.Load();
+            if (args.Length >= 2 && args[0] == "--lang") Lang.Save(args[1]);
             // Headless entry points for scripting: --setup | --play <ko|en> [slot]
+            if (args.Length >= 1 && args[0] == "--settings")
+            {
+                try
+                {
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+                    var edition = Game.Editions[0];
+                    if (args.Length >= 2)
+                        edition = Game.Editions.First(x => x.Id == args[1]);
+                    Game.Setup(edition);
+                    Application.Run(new SettingsForm(Game.Config(edition)));
+                    return 0;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message, Lang.T("shortTitle"));
+                    return 1;
+                }
+            }
             if (args.Length > 0 && args[0] == "--setup")
             {
                 foreach (var e in Game.Editions) Game.Setup(e);
@@ -477,7 +542,7 @@ namespace Indiana
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 try { Game.Setup(Game.Editions[0]); }
-                catch (Exception ex) { MessageBox.Show(ex.Message, "인디아나 존스"); return 1; }
+                catch (Exception ex) { MessageBox.Show(ex.Message, Lang.T("shortTitle")); return 1; }
                 Application.Run(new LauncherForm());
             }
             return 0;

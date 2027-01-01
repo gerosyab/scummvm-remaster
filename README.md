@@ -2,9 +2,9 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![ScummVM](https://img.shields.io/badge/ScummVM-2026.4.0-informational.svg)](https://www.scummvm.org/)
-[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](#요구-사항)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#요구-사항)
 
-ScummVM으로 고전 어드벤처를 실행하면서, 한글 글꼴·화면 업스케일·음악을 따로 고를 수 있게 한 Windows용 프로젝트입니다. 게임 실행 파일 자체는 ScummVM이고, 이 저장소는 그 위에 패치와 런처, 글꼴, 셰이더, 사운드폰트를 얹습니다.
+ScummVM으로 고전 어드벤처를 실행하면서, 한글 글꼴·화면 업스케일·음악을 따로 고를 수 있게 한 프로젝트입니다. 게임 실행 파일 자체는 ScummVM이고, 이 저장소는 그 위에 패치와 런처, 글꼴, 셰이더, 사운드폰트를 얹습니다. Windows, macOS, Linux용 미리 빌드한 파일은 [Releases](https://github.com/gerosyab/scummvm-remaster/releases)에 있습니다.
 
 검증한 게임은 **인디아나 존스: 아틀란티스의 운명**(1992) 한글판과 영어판입니다. 다른 ScummVM 게임은 공식 ScummVM과 같은 방식으로 추가해 실행할 수 있게 열어 두었지만, 아직 시험하지 않았습니다. 문제가 있으면 [이슈](https://github.com/gerosyab/scummvm-remaster/issues)로 알려 주세요.
 
@@ -12,7 +12,7 @@ ScummVM으로 고전 어드벤처를 실행하면서, 한글 글꼴·화면 업�
 
 ![한글 자막과 갈무리 글꼴로 실행한 화면](docs/images/play-korean.png)
 
-영어 요약은 문서 맨 아래 [English](#english)에 있습니다.
+영어 문서는 [README.en.md](README.en.md)에 있습니다. 런처와 설정 창은 한국어와 영어를 고를 수 있습니다.
 
 ## 목차
 
@@ -36,11 +36,12 @@ ScummVM으로 고전 어드벤처를 실행하면서, 한글 글꼴·화면 업�
 
 ## 무엇이 달라지나
 
-원본 DOS 실행 파일이나 예전 한글패치 실행 파일 대신, 패치한 ScummVM 2026.4.0이 게임을 돌립니다. 런처 `Indiana4.exe`는 한글판·영어판 선택, 이어하기, 세이브 목록, 설정 창을 담당합니다.
+원본 DOS 실행 파일이나 예전 한글패치 실행 파일 대신, 패치한 ScummVM 2026.4.0이 게임을 돌립니다. Windows 런처 `Indiana4.exe`와 macOS·Linux용 `indiana4.sh`는 한글판·영어판 선택, 이어하기, 세이브 목록, 설정 창, 표시 언어를 담당합니다.
 
 | 항목 | 내용 |
 | --- | --- |
-| 실행 | ScummVM SCUMM 엔진. 인디 4 전용 런처와, 다른 게임용 `run-scummvm.cmd` |
+| 실행 | ScummVM SCUMM 엔진. 인디 4 전용 런처와, 다른 게임용 `run-scummvm.cmd` / `run-scummvm.sh` |
+| 언어 | 런처와 설정 창에서 한국어·영어. 고른 언어는 `profiles/ui.ini`에 남음 |
 | 한글 | 자막과 동사 메뉴 글꼴을 분리. 기본값은 자막 갈무리 11 Bold, 메뉴 갈무리 9 |
 | 화면 | 원본, 글자만 고해상도, 픽셀 유지, 픽셀 보정, 리마스터, CRT, AI 업스케일 |
 | 비교 | 게임 안에서 왼쪽 원본 / 오른쪽 업스케일. 별도 비교 창에서 모델별 결과도 봄 |
@@ -95,53 +96,70 @@ AI 업스케일은 배경을 매끈하게 만들지만, 작은 얼굴은 쉽게 
 
 ### 런처와 설정
 
-![인디아나 존스 4 런처](docs/images/launcher.png)
+런처 오른쪽 위에서 한국어와 English를 고릅니다. 설정 창은 ScummVM 기본 테마와 같은 크림색 바탕과 짙은 붉은 버튼을 씁니다.
+
+![한국어 런처](docs/images/launcher.png)
+
+![영어 런처](docs/images/launcher-en.png)
 
 ![화면과 글꼴 설정](docs/images/settings-display.png)
 
+![영어 설정 창](docs/images/settings-en.png)
+
 ![음악 설정](docs/images/settings-music.png)
+
+![영어 음악 설정](docs/images/settings-music-en.png)
 
 ## 요구 사항
 
-- Windows 10 이상
-- 직접 빌드하는 경우: [MSYS2](https://www.msys2.org/) UCRT64, Git, ScummVM 2026.4.0 Windows 빌드에 필요한 라이브러리. FluidSynth가 켜져 있어야 사운드폰트 음악이 나옵니다.
-- 런처 빌드: .NET Framework 4의 `csc.exe`. 보통 `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`에 있습니다.
-- AI 업스케일: DirectML을 쓸 수 있는 GPU. 없어도 셰이더 업스케일과 글꼴, 음악은 동작합니다.
+- Windows 10 이상, macOS, 또는 Linux
+- 미리 빌드한 파일을 쓰면 컴파일러는 필요 없습니다. macOS·Linux 런처는 Python 3와 tkinter가 필요합니다.
+- 직접 빌드하는 경우: Git, C++ 컴파일러, SDL2, FreeType, FluidSynth, PNG. Windows는 [MSYS2](https://www.msys2.org/) UCRT64를 씁니다.
+- Windows 런처 빌드: .NET Framework 4의 `csc.exe`. 보통 `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`에 있습니다.
+- AI 업스케일: Windows는 DirectML GPU, macOS Apple Silicon과 Linux는 ONNX Runtime. 없어도 셰이더 업스케일과 글꼴, 음악은 동작합니다. Intel Mac용 ONNX Runtime 공식 패키지는 1.24에 없습니다.
 - 인디아나 존스 4 데이터 파일. 이 저장소는 게임 파일을 제공하지 않습니다.
 
-Git 저장소에는 `scummvm.exe`와 `Indiana4.exe`가 없습니다. 받은 소스에서 엔진과 런처를 빌드해야 실행됩니다.
+Git 저장소에는 엔진 실행 파일과 `Indiana4.exe`가 없습니다. 바로 실행하려면 [Releases](https://github.com/gerosyab/scummvm-remaster/releases)의 압축 파일을 받으세요.
 
 ## 빠른 시작
 
+미리 빌드한 파일을 쓰는 경우:
+
+1. [Releases](https://github.com/gerosyab/scummvm-remaster/releases)에서 운영체제에 맞는 압축 파일을 받습니다.
+   - Windows: `scummvm-remaster-windows-x64.zip`
+   - Linux: `scummvm-remaster-linux-x64.tar.gz`
+   - macOS Apple Silicon: `scummvm-remaster-macos-arm64.tar.gz`
+   - macOS Intel: `scummvm-remaster-macos-x64.tar.gz`
+2. 압축을 풉니다.
+3. 게임 파일을 넣습니다. 자세한 내용은 [게임 파일](#게임-파일)을 보세요.
+   - 한글판: `games/atlantis-ko/`
+   - 영어판: `games/atlantis-en/`
+4. Windows는 `Indiana4.exe`, macOS와 Linux는 `./indiana4.sh`를 실행합니다. 오른쪽 위에서 표시 언어를 고르고, 한글판이나 영어판을 고른 뒤 **새 게임** 또는 **이어하기**를 누릅니다.
+
+소스에서 직접 빌드하는 경우:
+
 1. 이 저장소를 받습니다.
 
-```bat
+```bash
 git clone https://github.com/gerosyab/scummvm-remaster.git
 cd scummvm-remaster
 ```
 
-2. MSYS2 UCRT64 셸에서 패치 엔진을 빌드합니다. 처음이면 ScummVM 소스를 받고, 패치를 적용한 뒤 `engine-rm\scummvm.exe`와 실행에 필요한 DLL을 만듭니다.
+2. 패치 엔진을 빌드합니다. Windows는 MSYS2 UCRT64 셸에서 실행합니다.
 
 ```bash
 bash tools/build_engine.sh
 ```
 
-3. 명령 프롬프트에서 런처를 빌드합니다.
+3. Windows 런처는 명령 프롬프트에서 빌드합니다. macOS와 Linux는 Python 런처를 그대로 씁니다.
 
 ```bat
 launcher\build.cmd
 ```
 
-4. 게임 파일을 넣습니다. 자세한 내용은 [게임 파일](#게임-파일)을 보세요.
+4. 게임 파일을 넣은 뒤 런처를 실행합니다.
 
-- 한글판: `games\atlantis-ko\`
-- 영어판: `games\atlantis-en\`
-
-폴더 안에 `ATLANTIS.000`이 보여야 합니다.
-
-5. `Indiana4.exe`를 실행합니다. 한글판이나 영어판을 고르고 **새 게임** 또는 **이어하기**를 누릅니다.
-
-이미 빌드된 엔진이 `engine-rm\scummvm.exe`에 있으면 2번은 건너뛰어도 됩니다. 런처만 다시 만들 때는 3번만 하면 됩니다.
+이미 빌드된 엔진이 `engine-rm`에 있으면 2번은 건너뛰어도 됩니다.
 
 ## 게임 파일
 
@@ -256,7 +274,7 @@ python tools\bake_fonts.py
 
 ## 소스에서 빌드
 
-빌드는 Windows + MSYS2 UCRT64를 기준으로 합니다. ScummVM 전체 엔진을 켜지 않고 SCUMM, FluidSynth, PNG만 켭니다.
+`tools/build_engine.sh`는 Windows, macOS, Linux에서 같습니다. ScummVM 전체 엔진을 켜지 않고 SCUMM, FluidSynth, PNG만 켭니다. Linux는 `libsdl2-dev`, `libfreetype6-dev`, `libfluidsynth-dev` 같은 개발 패키지가 필요하고, macOS는 Homebrew의 `sdl2`, `freetype`, `fluid-synth`가 필요합니다.
 
 ### 엔진
 
@@ -269,7 +287,7 @@ bash tools/build_engine.sh
 1. `.tools\scummvm`이 없으면 `v2026.4.0`을 얕게 클론합니다.
 2. 작업 트리를 되돌린 뒤 `patches\scummvm-2026.4.0-remaster.patch`를 적용합니다.
 3. `configure --disable-all-engines --enable-engine=scumm --enable-fluidsynth --enable-png` 후 빌드합니다.
-4. `engine-rm\scummvm.exe`로 복사하고, `ldd`에 잡힌 UCRT64 DLL을 같은 폴더에 복사합니다.
+4. Windows는 `engine-rm/scummvm.exe`와 UCRT64 DLL을, macOS와 Linux는 `engine-rm/scummvm` 또는 `scummvm.app`을 넣습니다.
 
 ScummVM 소스를 다른 곳에 이미 받아 두었다면 `SCUMMVM_SRC`로 지정할 수 있습니다.
 
@@ -277,7 +295,7 @@ ScummVM 소스를 다른 곳에 이미 받아 두었다면 `SCUMMVM_SRC`로 지�
 SCUMMVM_SRC=/e/src/scummvm bash tools/build_engine.sh
 ```
 
-빌드가 끝나면 `engine-rm\scummvm.exe`와 DLL이 같이 있어야 합니다. `scummvm.exe`만 있고 DLL이 없으면 Windows가 필요한 DLL을 찾지 못합니다.
+Windows 빌드가 끝나면 `engine-rm/scummvm.exe`와 DLL이 같이 있어야 합니다. `scummvm.exe`만 있고 DLL이 없으면 Windows가 필요한 DLL을 찾지 못합니다.
 
 ### 런처
 
@@ -285,19 +303,26 @@ SCUMMVM_SRC=/e/src/scummvm bash tools/build_engine.sh
 launcher\build.cmd
 ```
 
-결과는 저장소 루트의 `Indiana4.exe`입니다. 런처는 `engine-rm\scummvm.exe`를 먼저 찾고, 없으면 `engine\scummvm.exe`를 찾습니다.
+결과는 저장소 루트의 `Indiana4.exe`입니다. 런처는 `engine-rm\scummvm.exe`를 먼저 찾고, 없으면 `engine\scummvm.exe`를 찾습니다. macOS와 Linux는 `python3 launcher/remaster_launcher.py` 또는 `./indiana4.sh`를 씁니다.
 
 ### AI 런타임
 
-`models\rmai.dll`, ONNX Runtime, DirectML은 저장소에 들어 있습니다. 런타임을 다시 빌드할 때만 `tools\rmai\build.sh`를 씁니다. 이때 ONNX Runtime 헤더와 DirectML 파일이 `.tools\ai` 아래에 있어야 합니다.
+Windows용 `models/rmai.dll`, ONNX Runtime, DirectML은 저장소에 들어 있습니다. 다시 빌드하거나 macOS·Linux 런타임을 만들 때는 아래를 실행합니다.
+
+```bash
+bash tools/fetch_ort.sh
+bash tools/rmai/build.sh
+```
 
 ## 폴더 구조
 
 ```text
 scummvm-remaster/
-  Indiana4.exe              런처. 빌드 후 생김
+  Indiana4.exe              Windows 런처. 빌드하거나 릴리스에 들어 있음
+  indiana4.sh               macOS·Linux 런처
   run-scummvm.cmd           다른 게임용 ScummVM 실행
-  engine-rm/                패치한 scummvm.exe와 DLL. 빌드 후 생김
+  run-scummvm.sh            macOS·Linux에서 다른 게임 실행
+  engine-rm/                패치한 ScummVM. 빌드하거나 릴리스에 들어 있음
   games/atlantis-ko/        한글판 데이터. 직접 넣음
   games/atlantis-en/        영어판 데이터. 직접 넣음
   profiles/                 설정과 세이브. 실행 후 생김
@@ -366,7 +391,9 @@ scummvm-remaster/
 ## 알려진 제한
 
 - 시험한 게임은 인디아나 존스 4뿐입니다.
-- 공개 저장소는 소스와 재배포 가능한 데이터만 담습니다. 엔진과 런처 실행 파일은 직접 빌드해야 합니다.
+- Git 저장소는 소스와 재배포 가능한 데이터만 담습니다. 미리 빌드한 엔진과 런처는 Releases에 올립니다.
+- macOS·Linux 런처는 Windows 설정 창의 음악 파트 편집과 비교 창을 아직 그대로 옮기지 않았습니다. 업스케일, 글꼴, 음악 엔진은 고를 수 있습니다.
+- Intel Mac 릴리스는 ONNX Runtime 공식 패키지가 없어 AI 업스케일을 넣지 않습니다.
 - 캐릭터 재작화 그림은 들어 있지 않습니다.
 - 4x-UltraSharp, Fatal Pixels, 게임에서 녹음한 비교 음원, 원본 한글 폰트에서 구운 파일은 라이선스와 저작권 때문에 빠져 있습니다.
 - Magpie와 Lossless Scaling은 별도 설치가 필요합니다.
@@ -383,8 +410,4 @@ scummvm-remaster/
 
 ## English
 
-scummvm-remaster is a Windows launcher and ScummVM 2026.4.0 patch for playing classic adventures with replaceable Korean fonts, upscaling, and soundfont music. It has been tested with *Indiana Jones and the Fate of Atlantis*. Other ScummVM games can be added the usual way, but they are untested.
-
-The repository does not include game data. You need your own copy of the game files. Build the patched engine with `bash tools/build_engine.sh` in MSYS2 UCRT64, build the launcher with `launcher\build.cmd`, put the files in `games\atlantis-ko` or `games\atlantis-en`, then run `Indiana4.exe`.
-
-The project is GPL-3.0. Fonts, soundfonts, models, and shaders keep their own licenses; see [NOTICE.md](NOTICE.md).
+The English documentation is in [README.en.md](README.en.md).

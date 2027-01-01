@@ -14,7 +14,7 @@ namespace Indiana
     {
         public string Id, Name;
         public Opt(string id, string name) { Id = id; Name = name; }
-        public override string ToString() { return Name; }
+        public override string ToString() { return Lang.Label(Id, Name); }
     }
 
     class Ini
@@ -77,7 +77,7 @@ namespace Indiana
         public string Id, Name, Font;
         public int[] Prog, Vol;
         public int Drum, DrumVol, Reverb;
-        public override string ToString() { return Name; }
+        public override string ToString() { return Lang.Label(Id, Name); }
     }
 
     static class Music
@@ -102,6 +102,29 @@ namespace Indiana
             new Part("pad", "패드·합창", R(52, 54, 80, 103), new[] { 49, 52, 53, 89, 88, 94, 48, 16 }),
             new Part("perc", "타악기", R(47, 47, 55, 55, 112, 119), new[] { 47, 116, 115, 112, 13, 55 }),
         };
+
+        public static string English(int program)
+        {
+            string[] names = {
+                "Acoustic Grand Piano","Bright Acoustic Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet",
+                "Celesta","Glockenspiel","Music Box","Vibraphone","Marimba","Xylophone","Tubular Bells","Dulcimer",
+                "Drawbar Organ","Percussive Organ","Rock Organ","Church Organ","Reed Organ","Accordion","Harmonica","Tango Accordion",
+                "Acoustic Guitar (nylon)","Acoustic Guitar (steel)","Electric Guitar (jazz)","Electric Guitar (clean)","Electric Guitar (muted)","Overdriven Guitar","Distortion Guitar","Guitar Harmonics",
+                "Acoustic Bass","Electric Bass (finger)","Electric Bass (pick)","Fretless Bass","Slap Bass 1","Slap Bass 2","Synth Bass 1","Synth Bass 2",
+                "Violin","Viola","Cello","Contrabass","Tremolo Strings","Pizzicato Strings","Orchestral Harp","Timpani",
+                "String Ensemble 1","String Ensemble 2","Synth Strings 1","Synth Strings 2","Choir Aahs","Voice Oohs","Synth Voice","Orchestra Hit",
+                "Trumpet","Trombone","Tuba","Muted Trumpet","French Horn","Brass Section","Synth Brass 1","Synth Brass 2",
+                "Soprano Sax","Alto Sax","Tenor Sax","Baritone Sax","Oboe","English Horn","Bassoon","Clarinet",
+                "Piccolo","Flute","Recorder","Pan Flute","Blown Bottle","Shakuhachi","Whistle","Ocarina",
+                "Lead 1 (square)","Lead 2 (sawtooth)","Lead 3 (calliope)","Lead 4 (chiff)","Lead 5 (charang)","Lead 6 (voice)","Lead 7 (fifths)","Lead 8 (bass + lead)",
+                "Pad 1 (new age)","Pad 2 (warm)","Pad 3 (polysynth)","Pad 4 (choir)","Pad 5 (bowed)","Pad 6 (metallic)","Pad 7 (halo)","Pad 8 (sweep)",
+                "FX 1 (rain)","FX 2 (soundtrack)","FX 3 (crystal)","FX 4 (atmosphere)","FX 5 (brightness)","FX 6 (goblins)","FX 7 (echoes)","FX 8 (sci-fi)",
+                "Sitar","Banjo","Shamisen","Koto","Kalimba","Bag pipe","Fiddle","Shanai",
+                "Tinkle Bell","Agogo","Steel Drums","Woodblock","Taiko Drum","Melodic Tom","Synth Drum","Reverse Cymbal",
+                "Guitar Fret Noise","Breath Noise","Seashore","Bird Tweet","Telephone Ring","Helicopter","Applause","Gunshot"
+            };
+            return program >= 0 && program < names.Length ? names[program] : program.ToString();
+        }
 
         public static readonly Dictionary<int, string> Names = new Dictionary<int, string> {
             {0,"그랜드 피아노"},{1,"브라이트 피아노"},{4,"일렉 피아노"},{6,"하프시코드"},{8,"첼레스타"},{9,"글로켄슈필"},{10,"오르골"},
@@ -226,7 +249,8 @@ namespace Indiana
         public void Save(string cfg)
         {
             var ini = new Ini(cfg);
-            if (ini.Get(G, "rm_root", "") == "") ini.Set("scummvm", "gui_language", "ko_KR");
+            ini.Set("scummvm", "gui_language", Lang.GuiLanguage);
+            ini.Set(G, "rm_lang", Lang.Code);
             ini.Set(G, "rm_root", Game.Home);
             ini.Set(G, "rm_live", Path.GetDirectoryName(cfg));
             ini.Set("scummvm", "gfx_mode", "opengl");
@@ -308,7 +332,7 @@ namespace Indiana
             timer = new Timer { Interval = 200 };
             timer.Tick += (o, e) => Poll();
             timer.Start();
-            tray = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = "인디아나 존스 리마스터 설정", Visible = true };
+            tray = new NotifyIcon { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath), Text = Lang.T("tray"), Visible = true };
             tray.MouseClick += (o, e) => Show(true);
             if (s.LiveOpen) Show(false);
         }
@@ -439,8 +463,8 @@ namespace Indiana
         {
             cfg = cfgPath;
             s = live ?? Settings.Load(cfg);
-            Text = "리마스터 설정";
-            Font = new Font("Malgun Gothic", 9.5f);
+            Text = Lang.T("settings");
+            Font = new Font(Lang.En ? "Segoe UI" : "Malgun Gothic", 9.5f);
             AutoScaleMode = AutoScaleMode.None;
             using (var g = CreateGraphics()) dpi = g.DpiX / 96f;
             var wa = Screen.PrimaryScreen.WorkingArea;
@@ -450,33 +474,33 @@ namespace Indiana
             FormBorderStyle = FormBorderStyle.FixedDialog;
 
             var tabs = new TabControl { Dock = DockStyle.Fill };
-            var t1 = new TabPage("화면 · 폰트");
-            var t2 = new TabPage("음악");
-            var t3 = new TabPage("비교 음원");
+            var t1 = new TabPage(Lang.T("tabDisplay"));
+            var t2 = new TabPage(Lang.T("tabMusic"));
+            var t3 = new TabPage(Lang.T("tabSamples"));
             tabs.TabPages.AddRange(new[] { t1, t2, t3 });
 
             var g1 = Grid(2);
-            up = Row(g1, "업스케일", Settings.Upscales, s.Upscale);
+            up = Row(g1, Lang.T("upscale"), Settings.Upscales, s.Upscale);
             up.MaxDropDownItems = 20;
-            var view = new Button { Text = "모델별 결과 비교 보기", AutoSize = true };
+            var view = new Button { Text = Lang.T("compareModels"), AutoSize = true };
             view.Click += (o, e) => OpenCompare();
             g1.Controls.Add(new Label()); g1.Controls.Add(view);
-            cmp = new CheckBox { Text = live != null ? "좌우 비교 모드" : "시작할 때 좌우 비교 모드 켜기", AutoSize = true, Checked = s.Compare };
+            cmp = new CheckBox { Text = Lang.T(live != null ? "compareLive" : "compareStart"), AutoSize = true, Checked = s.Compare };
             g1.Controls.Add(new Label()); g1.Controls.Add(cmp);
-            chars = new CheckBox { Text = "캐릭터·얼굴은 원본 픽셀로 유지", AutoSize = true, Checked = s.Chars };
+            chars = new CheckBox { Text = Lang.T("keepChars"), AutoSize = true, Checked = s.Chars };
             g1.Controls.Add(new Label()); g1.Controls.Add(chars);
             split = new TrackBar { Minimum = 5, Maximum = 95, Value = Math.Max(5, Math.Min(95, s.Split)), TickFrequency = 10, Dock = DockStyle.Fill };
-            g1.Controls.Add(L("비교 경계")); g1.Controls.Add(split);
-            sub = Row(g1, "자막 폰트", Settings.SubFonts, s.FontSub);
-            ui = Row(g1, "동작·메뉴 폰트", Settings.UiFonts, s.FontUi);
-            liveOpen = new CheckBox { Text = "게임 시작할 때 이 설정 창 같이 열기", AutoSize = true, Checked = s.LiveOpen };
+            g1.Controls.Add(L(Lang.T("split"))); g1.Controls.Add(split);
+            sub = Row(g1, Lang.T("fontSub"), Settings.SubFonts, s.FontSub);
+            ui = Row(g1, Lang.T("fontUi"), Settings.UiFonts, s.FontUi);
+            liveOpen = new CheckBox { Text = Lang.T("liveOpen"), AutoSize = true, Checked = s.LiveOpen };
             g1.Controls.Add(new Label()); g1.Controls.Add(liveOpen);
-            top = new CheckBox { Text = "설정 창을 항상 위에 표시", AutoSize = true, Checked = live != null, Visible = live != null };
+            top = new CheckBox { Text = Lang.T("alwaysOnTop"), AutoSize = true, Checked = live != null, Visible = live != null };
             top.CheckedChanged += (o, e) => TopMost = top.Checked;
             g1.Controls.Add(new Label()); g1.Controls.Add(top);
             var help = new Label {
                 AutoSize = true, Margin = new Padding(3, 20, 3, 3),
-                Text = "글자만: 배경은 원본 그대로 두고 글자만 고해상도로 그려.\n원본 한글 폰트를 고르면 원본 글자를 부드럽게 키워.\n캐릭터 유지: 배경만 업스케일하고 사람·얼굴은 원본 픽셀로 다시 올려.\nAI: GPU(DirectML)로 계산해. 무거운 모델은 움직이는 부분이 잠깐 원본으로 보여.\n외부 프로그램: 게임 창을 320x240으로 줄이고 전체 화면으로 확대해.\n\n게임 중 단축키\nF7  이 설정 창 열기\nF9  다음 업스케일 (Shift+F9 이전)\nF10  좌우 비교 (왼쪽 원본, 오른쪽 업스케일)\n[ ]  비교 경계 이동\nF11  업스케일 켜기/끄기"
+                Text = Lang.T("help")
             };
             g1.Controls.Add(help); g1.SetColumnSpan(help, 2);
             Pin(g1);
@@ -486,28 +510,28 @@ namespace Indiana
             g2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(130)));
             g2.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             g2.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(90)));
-            mode = Row3(g2, "음악 엔진", Settings.Modes, s.MusicMode, null);
+            mode = Row3(g2, Lang.T("musicEngine"), Settings.Modes, s.MusicMode, null);
             preset = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
             foreach (var p in Music.Presets) preset.Items.Add(p);
-            preset.Items.Add("사용자 설정");
-            g2.Controls.Add(L("편곡 프리셋")); g2.Controls.Add(preset); g2.Controls.Add(new Label());
-            font = Row3(g2, "악기 음색", Music.Fonts, s.SoundFont, null);
-            g2.Controls.Add(L("파트")); g2.Controls.Add(L("악기")); g2.Controls.Add(L("음량 %"));
+            preset.Items.Add(Lang.T("custom"));
+            g2.Controls.Add(L(Lang.T("preset"))); g2.Controls.Add(preset); g2.Controls.Add(new Label());
+            font = Row3(g2, Lang.T("soundfont"), Music.Fonts, s.SoundFont, null);
+            g2.Controls.Add(L(Lang.T("part"))); g2.Controls.Add(L(Lang.T("instrument"))); g2.Controls.Add(L(Lang.T("volume")));
             for (int i = 0; i < Music.Parts.Length; i++)
             {
                 var p = Music.Parts[i];
-                var opts = new List<Opt> { new Opt("-1", "원곡 그대로") };
-                foreach (int c in p.Choices) opts.Add(new Opt(c.ToString(), Music.Names[c]));
+                var opts = new List<Opt> { new Opt("-1", Lang.T("originalPart")) };
+                foreach (int c in p.Choices) opts.Add(new Opt(c.ToString(), Lang.En ? Music.English(c) : Music.Names[c]));
                 vol[i] = Num(0, 200, 100, 5);
-                prog[i] = Row3(g2, p.Name, opts.ToArray(), "-1", vol[i]);
+                prog[i] = Row3(g2, Lang.Label(p.Id, p.Name), opts.ToArray(), "-1", vol[i]);
             }
             dvol = Num(0, 200, 100, 5);
-            drum = Row3(g2, "드럼", Music.Drums, "0", dvol);
+            drum = Row3(g2, Lang.T("drums"), Music.Drums, "0", dvol);
             rev = Num(0, 127, 64, 8);
-            g2.Controls.Add(L("잔향 (0~127)")); g2.Controls.Add(rev); g2.Controls.Add(new Label());
+            g2.Controls.Add(L(Lang.T("reverb"))); g2.Controls.Add(rev); g2.Controls.Add(new Label());
             gain = Num(20, 300, 80, 10);
-            g2.Controls.Add(L("전체 출력 %")); g2.Controls.Add(gain); g2.Controls.Add(new Label());
-            var note = new Label { Text = live != null ? "바꾸는 즉시 게임에 적용돼. 음악 엔진을 바꾸면 곡이 다시 시작될 수 있어." : "게임 중에도 이 창에서 바로 바꿀 수 있어.", AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
+            g2.Controls.Add(L(Lang.T("gain"))); g2.Controls.Add(gain); g2.Controls.Add(new Label());
+            var note = new Label { Text = Lang.T(live != null ? "musicLive" : "musicIdle"), AutoSize = true, Margin = new Padding(3, 8, 3, 3) };
             g2.Controls.Add(note); g2.SetColumnSpan(note, 3);
             Pin(g2);
             t2.Controls.Add(g2);
@@ -534,10 +558,10 @@ namespace Indiana
                 foreach (var f in Directory.GetFiles(dir, "*.mp3").OrderBy(x => x))
                     samples.Items.Add(new Opt(f, Path.GetFileNameWithoutExtension(f)));
             var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true };
-            var play = new Button { Text = "재생", AutoSize = true };
-            var stop = new Button { Text = "정지", AutoSize = true };
-            var use = new Button { Text = "이 편곡 적용", AutoSize = true };
-            var open = new Button { Text = "폴더 열기", AutoSize = true };
+            var play = new Button { Text = Lang.T("play"), AutoSize = true };
+            var stop = new Button { Text = Lang.T("stop"), AutoSize = true };
+            var use = new Button { Text = Lang.T("useSample"), AutoSize = true };
+            var open = new Button { Text = Lang.T("openFolder"), AutoSize = true };
             play.Click += (o, e) => Play();
             stop.Click += (o, e) => Stop();
             use.Click += (o, e) => { UseSample(); tabs.SelectedTab = t2; };
@@ -548,16 +572,16 @@ namespace Indiana
             t3.Controls.Add(p3);
 
             var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, FlowDirection = FlowDirection.RightToLeft, AutoSize = true, Padding = new Padding(8) };
-            var cancel = new Button { Text = "취소", DialogResult = DialogResult.Cancel, AutoSize = true };
-            var ok = new Button { Text = "저장", AutoSize = true };
+            var cancel = new Button { Text = Lang.T("cancel"), DialogResult = DialogResult.Cancel, AutoSize = true };
+            var ok = new Button { Text = Lang.T("save"), AutoSize = true };
             ok.Click += (o, e) => { Pull(); s.Save(cfg); DialogResult = DialogResult.OK; };
             if (live != null)
             {
-                Text = "리마스터 설정 (실시간)";
+                Text = Lang.T("settingsLive");
                 MinimizeBox = true;
                 TopMost = true;
                 ShowInTaskbar = true;
-                var close = new Button { Text = "닫기", AutoSize = true };
+                var close = new Button { Text = Lang.T("close"), AutoSize = true };
                 close.Click += (o, e) => Close();
                 bottom.Controls.Add(close);
                 CancelButton = close;
@@ -574,6 +598,7 @@ namespace Indiana
                 AcceptButton = ok; CancelButton = cancel;
             }
             Controls.Add(tabs); Controls.Add(bottom);
+            Theme.Apply(this);
             FormClosing += (o, e) => { if (debounce != null && debounce.Enabled) Flush(); };
             FormClosed += (o, e) => { Stop(); if (debounce != null) debounce.Dispose(); };
         }
@@ -624,9 +649,9 @@ namespace Indiana
             var o = samples.SelectedItem as Opt;
             if (o == null) return;
             string n = o.Name;
-            if (n.EndsWith("원본 애드립")) { Pick(mode, "adlib"); return; }
-            if (n.EndsWith("롤랜드 MT-32")) { Pick(mode, "mt32"); return; }
-            var p = Music.Presets.FirstOrDefault(x => n.EndsWith(x.Name));
+            if (n.EndsWith(Lang.T("adlibSample")) || n.EndsWith("원본 애드립")) { Pick(mode, "adlib"); return; }
+            if (n.EndsWith(Lang.T("mt32Sample")) || n.EndsWith("롤랜드 MT-32")) { Pick(mode, "mt32"); return; }
+            var p = Music.Presets.FirstOrDefault(x => n.EndsWith(x.Name) || n.EndsWith(Lang.Label(x.Id, x.Name)));
             if (p == null) return;
             Pick(mode, "real");
             s.Apply(p); Push();

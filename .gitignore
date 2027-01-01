@@ -18,9 +18,13 @@ engine-rm/**
 *.exe
 *.dll
 !models/*.dll
+*.so
+*.so.*
+*.dylib
 
 Indiana4.exe
 .tools/
+dist/
 *.log
 Thumbs.db
 .DS_Store

@@ -107,9 +107,7 @@ namespace Indiana
             string exe = id == "magpie" ? Path.Combine(Game.Home, @"external\magpie\Magpie.exe") : FindLossless();
             if (exe == null || !File.Exists(exe))
             {
-                MessageBox.Show(id == "lossless"
-                    ? "Lossless Scaling이 설치돼 있지 않아.\nSteam에서 설치하거나 remaster\\external\\lossless\\LosslessScaling.exe에 넣어줘."
-                    : "Magpie를 찾을 수 없어: remaster\\external\\magpie\\Magpie.exe", "외부 업스케일러");
+                MessageBox.Show(id == "lossless" ? Lang.T("missingLossless") : Lang.T("missingMagpie"), Lang.T("externalTitle"));
                 return;
             }
 
@@ -399,8 +397,8 @@ namespace Indiana
 
         public CompareForm(string current)
         {
-            Text = "업스케일 모델 비교";
-            Font = new Font("Malgun Gothic", 9.5f);
+            Text = Lang.T("compareTitle");
+            Font = new Font(Lang.En ? "Segoe UI" : "Malgun Gothic", 9.5f);
             AutoScaleMode = AutoScaleMode.None;
             using (var g = CreateGraphics()) dpi = g.DpiX / 96f;
             var wa = Screen.PrimaryScreen.WorkingArea;
@@ -417,7 +415,7 @@ namespace Indiana
             string sf = Path.Combine(root, "scenes.txt");
             if (File.Exists(sf))
                 foreach (var l in File.ReadAllLines(sf, Encoding.UTF8)) { var kv = l.Split('='); if (kv.Length == 2) scene.Items.Add(new Opt(kv[0], kv[1])); }
-            if (Directory.Exists(Path.Combine(root, "live"))) scene.Items.Add(new Opt("live", "게임에서 캡처한 장면"));
+            if (Directory.Exists(Path.Combine(root, "live"))) scene.Items.Add(new Opt("live", Lang.T("liveScene")));
             foreach (var o in Settings.Upscales)
                 if (o.Id != "text" && o.Id != "lossless")
                 {
@@ -428,18 +426,19 @@ namespace Indiana
             left.Items.AddRange(models.ToArray()); right.Items.AddRange(models.ToArray());
             left.SelectedIndex = 0;
             right.SelectedItem = models.FirstOrDefault(m => m.Id == current && m.Id != "off") ?? models.First(m => m.Id == "realesrgan");
-            zoom.Items.AddRange(new object[] { "맞춤", "1x", "2x", "3x", "4x" });
+            zoom.Items.AddRange(new object[] { Lang.T("fit"), "1x", "2x", "3x", "4x" });
             zoom.SelectedIndex = 0;
-            grid = new CheckBox { Text = "전체 보기", AutoSize = true, Margin = new Padding(8, 6, 3, 3) };
-            var use = new Button { Text = "오른쪽 모델 적용", AutoSize = true };
-            capture = new Button { Text = "현재 게임 화면으로 뽑기", AutoSize = true };
-            var folder = new Button { Text = "폴더", AutoSize = true };
-            bar.Controls.AddRange(new Control[] { L("장면"), scene, L("왼쪽"), left, L("오른쪽"), right, L("확대"), zoom, grid, use, capture, folder });
+            grid = new CheckBox { Text = Lang.T("showAll"), AutoSize = true, Margin = new Padding(8, 6, 3, 3) };
+            var use = new Button { Text = Lang.T("applyRight"), AutoSize = true };
+            capture = new Button { Text = Lang.T("capture"), AutoSize = true };
+            var folder = new Button { Text = Lang.T("folder"), AutoSize = true };
+            bar.Controls.AddRange(new Control[] { L(Lang.T("scene")), scene, L(Lang.T("left")), left, L(Lang.T("right")), right, L(Lang.T("zoom")), zoom, grid, use, capture, folder });
 
             canvas = new Canvas { F = this, Dock = DockStyle.Fill };
             status = new Label { Dock = DockStyle.Bottom, Height = S(26), AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(6, 0, 0, 0),
-                Text = "드래그: 경계 이동   휠/더블클릭: 확대   오른쪽 드래그: 이동   ←→: 오른쪽 모델 변경   전체 보기에서 클릭: 선택, 우클릭: 왼쪽으로" };
+                Text = Lang.T("compareHelp") };
             Controls.Add(canvas); Controls.Add(bar); Controls.Add(status);
+            Theme.Apply(this);
 
             scene.SelectedIndexChanged += (o, e) => LoadScene();
             left.SelectedIndexChanged += (o, e) => canvas.Invalidate();
@@ -475,7 +474,7 @@ namespace Indiana
         string Caption(Opt o)
         {
             string t;
-            if (!imgs.ContainsKey(o.Id)) return o.Name + " (이 장면엔 없음)";
+            if (!imgs.ContainsKey(o.Id)) return o.Name + Lang.T("missingScene");
             return times.TryGetValue(o.Id, out t) ? o.Name + "  " + t + "ms" : o.Name;
         }
 
@@ -504,7 +503,7 @@ namespace Indiana
             string ppm = Path.Combine(Path.GetTempPath(), "rm_frame_" + Guid.NewGuid().ToString("N") + ".ppm");
             if (!Dump(ppm)) return;
             capture.Enabled = false;
-            status.Text = "게임 화면 가져오는 중...";
+            status.Text = Lang.T("capturing");
             string outDir = Path.Combine(root, "live");
             Clear(); canvas.Invalidate();
             var th = new Thread(() =>
@@ -518,15 +517,15 @@ namespace Indiana
                     File.Delete(ppm);
                     var rgb = new byte[320 * 200 * 3];
                     Array.Copy(all, all.Length - rgb.Length, rgb, 0, rgb.Length);
-                    AiNative.Render(rgb, outDir, id => Ui(() => status.Text = "렌더링 중: " + id));
+                    AiNative.Render(rgb, outDir, id => Ui(() => status.Text = Lang.T("rendering") + id));
                 }
                 catch (Exception ex) { err = ex.Message; }
                 Ui(() =>
                 {
                     capture.Enabled = true;
-                    status.Text = err == null ? "현재 게임 화면으로 AI 모델 결과를 뽑았어." : "실패: " + err;
+                    status.Text = err == null ? Lang.T("captured") : Lang.T("failed") + err;
                     var live = scene.Items.Cast<Opt>().FirstOrDefault(o => o.Id == "live");
-                    if (live == null) { live = new Opt("live", "게임에서 캡처한 장면"); scene.Items.Add(live); }
+                    if (live == null) { live = new Opt("live", Lang.T("liveScene")); scene.Items.Add(live); }
                     if (scene.SelectedItem == live) LoadScene(); else scene.SelectedItem = live;
                 });
             });

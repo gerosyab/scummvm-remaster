@@ -1,7 +1,4 @@
-// GPU upscaler runtime for the remaster engine (ONNX Runtime + DirectML).
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
+// Upscaler runtime for the remaster engine (ONNX Runtime; DirectML on Windows).
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -11,6 +8,17 @@
 #include <string>
 #include <thread>
 #include <vector>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#define RMAI_API __declspec(dllexport)
+using NativeString = std::wstring;
+#else
+#include <dlfcn.h>
+#define RMAI_API __attribute__((visibility("default")))
+using NativeString = std::string;
+#endif
 #include "onnxruntime_c_api.h"
 
 #undef IN
@@ -28,12 +36,24 @@ struct DmlApi {
 	OrtStatus *(ORT_API_CALL *dml2)(OrtSessionOptions *, DmlOpts *);
 };
 
-std::wstring wide(const char *s) {
+NativeString native(const char *s) {
+#ifdef _WIN32
 	int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, nullptr, 0);
 	std::wstring w(n, 0);
 	MultiByteToWideChar(CP_UTF8, 0, s, -1, &w[0], n);
 	w.resize(n - 1);
 	return w;
+#else
+	return NativeString(s ? s : "");
+#endif
+}
+
+NativeString joinPath(const NativeString &dir, const char *name) {
+#ifdef _WIN32
+	return dir + L"\\" + native(name);
+#else
+	return dir + "/" + name;
+#endif
 }
 
 const OrtApi *api = nullptr;
@@ -48,18 +68,30 @@ bool ok(OrtStatus *s) {
 	return false;
 }
 
-bool initOrt(const std::wstring &dir) {
+bool initOrt(const NativeString &dir) {
 	if (api) return true;
+#ifdef _WIN32
 	LoadLibraryExW((dir + L"\\DirectML.dll").c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
 	HMODULE m = LoadLibraryExW((dir + L"\\onnxruntime.dll").c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
 	if (!m) { lastErr = "onnxruntime.dll load failed"; return false; }
 	auto base = (const OrtApiBase *(ORT_API_CALL *)(void))GetProcAddress(m, "OrtGetApiBase");
+#else
+#ifdef __APPLE__
+	void *m = dlopen((dir + "/libonnxruntime.dylib").c_str(), RTLD_NOW);
+#else
+	void *m = dlopen((dir + "/libonnxruntime.so").c_str(), RTLD_NOW);
+#endif
+	if (!m) { lastErr = dlerror() ? dlerror() : "libonnxruntime load failed"; return false; }
+	auto base = (const OrtApiBase *(ORT_API_CALL *)(void))dlsym(m, "OrtGetApiBase");
+#endif
 	if (!base) return false;
 	api = base()->GetApi(ORT_API_VERSION);
 	if (!api) return false;
 	if (!ok(api->CreateEnv(ORT_LOGGING_LEVEL_ERROR, "rmai", &env))) return false;
+#ifdef _WIN32
 	const void *p = nullptr;
 	if (ok(api->GetExecutionProviderApi("DML", ORT_API_VERSION, &p))) dml = (const DmlApi *)p;
+#endif
 	return true;
 }
 
@@ -77,16 +109,18 @@ struct Model {
 		if (s) api->ReleaseSession(s);
 	}
 
-	bool load(const std::wstring &path, bool useGpu) {
+	bool load(const NativeString &path, bool useGpu) {
 		OrtSessionOptions *o;
 		if (!ok(api->CreateSessionOptions(&o))) return false;
 		api->DisableMemPattern(o);
 		api->SetSessionExecutionMode(o, ORT_SEQUENTIAL);
 		api->SetSessionGraphOptimizationLevel(o, ORT_ENABLE_ALL);
+#ifdef _WIN32
 		if (useGpu && dml) {
 			DmlOpts d{ 1, 1 };
 			gpu = ok(dml->dml2(o, &d)) || ok(dml->dml(o, 0));
 		}
+#endif
 		bool r = ok(api->CreateSession(env, path.c_str(), o, &s));
 		api->ReleaseSessionOptions(o);
 		if (!r) return false;
@@ -126,7 +160,7 @@ double nowMs() {
 }
 
 struct Ctx {
-	std::wstring dir;
+	NativeString dir;
 	std::thread th;
 	std::mutex mu;
 	std::condition_variable cv, done;
@@ -159,7 +193,7 @@ struct Ctx {
 				m = nullptr;
 				bool good = true;
 				if (!loaded.empty()) {
-					std::wstring p = dir + L"\\" + wide(loaded.c_str()) + L".onnx";
+					NativeString p = joinPath(dir, (loaded + ".onnx").c_str());
 					m = new Model;
 					good = m->load(p, true);
 					if (!good) { delete m; m = new Model; good = m->load(p, false); }
@@ -209,8 +243,8 @@ struct Ctx {
 
 extern "C" {
 
-__declspec(dllexport) void *rmai_open(const char *dir) {
-	std::wstring d = wide(dir);
+RMAI_API void *rmai_open(const char *dir) {
+	NativeString d = native(dir);
 	if (!initOrt(d)) return nullptr;
 	Ctx *c = new Ctx;
 	c->dir = d;
@@ -218,7 +252,7 @@ __declspec(dllexport) void *rmai_open(const char *dir) {
 	return c;
 }
 
-__declspec(dllexport) void rmai_close(void *h) {
+RMAI_API void rmai_close(void *h) {
 	Ctx *c = (Ctx *)h;
 	if (!c) return;
 	{ std::lock_guard<std::mutex> l(c->mu); c->quit = true; }
@@ -227,7 +261,7 @@ __declspec(dllexport) void rmai_close(void *h) {
 	delete c;
 }
 
-__declspec(dllexport) void rmai_select(void *h, const char *id) {
+RMAI_API void rmai_select(void *h, const char *id) {
 	Ctx *c = (Ctx *)h;
 	std::lock_guard<std::mutex> l(c->mu);
 	std::string s = id ? id : "";
@@ -242,7 +276,7 @@ __declspec(dllexport) void rmai_select(void *h, const char *id) {
 }
 
 // Returns 1 when rgba holds a new image, 0 when unchanged, -1 when nothing is ready, -2 on failure.
-__declspec(dllexport) int rmai_frame(void *h, const unsigned char *rgb, unsigned char *rgba) {
+RMAI_API int rmai_frame(void *h, const unsigned char *rgb, unsigned char *rgba) {
 	Ctx *c = (Ctx *)h;
 	std::unique_lock<std::mutex> l(c->mu);
 	if (c->failed) return -2;
@@ -293,36 +327,36 @@ __declspec(dllexport) int rmai_frame(void *h, const unsigned char *rgb, unsigned
 	return 1;
 }
 
-__declspec(dllexport) int rmai_busy(void *h) {
+RMAI_API int rmai_busy(void *h) {
 	Ctx *c = (Ctx *)h;
 	std::lock_guard<std::mutex> l(c->mu);
 	if (c->failed || c->want.empty()) return 0;
 	return c->busy || c->pending || c->have != c->want || c->resGen != c->gen || c->shownSeq != c->resSeq;
 }
 
-__declspec(dllexport) double rmai_ms(void *h) {
+RMAI_API double rmai_ms(void *h) {
 	Ctx *c = (Ctx *)h;
 	std::lock_guard<std::mutex> l(c->mu);
 	return c->ms;
 }
 
-__declspec(dllexport) const char *rmai_error() { return lastErr.c_str(); }
+RMAI_API const char *rmai_error() { return lastErr.c_str(); }
 
 // Blocking one-shot used for offline comparison renders.
-__declspec(dllexport) void *rmai_model(const char *dir, const char *id) {
-	std::wstring d = wide(dir);
+RMAI_API void *rmai_model(const char *dir, const char *id) {
+	NativeString d = native(dir);
 	if (!initOrt(d)) return nullptr;
 	Model *m = new Model;
-	if (!m->load(d + L"\\" + wide(id) + L".onnx", true)) { delete m; return nullptr; }
+	if (!m->load(joinPath(d, (std::string(id) + ".onnx").c_str()), true)) { delete m; return nullptr; }
 	return m;
 }
 
-__declspec(dllexport) double rmai_run(void *m, const unsigned char *rgb, unsigned char *rgba) {
+RMAI_API double rmai_run(void *m, const unsigned char *rgb, unsigned char *rgba) {
 	double t = nowMs();
 	return ((Model *)m)->run(rgb, rgba) ? nowMs() - t : -1;
 }
 
-__declspec(dllexport) int rmai_gpu(void *m) { return ((Model *)m)->gpu; }
-__declspec(dllexport) void rmai_free(void *m) { delete (Model *)m; }
+RMAI_API int rmai_gpu(void *m) { return ((Model *)m)->gpu; }
+RMAI_API void rmai_free(void *m) { delete (Model *)m; }
 
 }
