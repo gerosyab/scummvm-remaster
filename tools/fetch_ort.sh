@@ -20,11 +20,13 @@ if [ "$OS" = "Linux" ]; then
   URL="https://github.com/microsoft/onnxruntime/releases/download/v$VER/$PKG.tgz"
 elif [ "$OS" = "Darwin" ]; then
   if [ "$ARCH" != "arm64" ]; then
-    echo "ONNX Runtime $VER has no Intel Mac package; AI upscale stays off on this build."
-    exit 0
+    echo "ONNX Runtime $VER has no Intel Mac package; fetching headers only."
+    PKG="onnxruntime-linux-x64-$VER"
+    URL="https://github.com/microsoft/onnxruntime/releases/download/v$VER/$PKG.tgz"
+  else
+    PKG="onnxruntime-osx-arm64-$VER"
+    URL="https://github.com/microsoft/onnxruntime/releases/download/v$VER/$PKG.tgz"
   fi
-  PKG="onnxruntime-osx-arm64-$VER"
-  URL="https://github.com/microsoft/onnxruntime/releases/download/v$VER/$PKG.tgz"
 else
   PKG="onnxruntime-win-x64-$VER"
   URL="https://github.com/microsoft/onnxruntime/releases/download/v$VER/$PKG.zip"

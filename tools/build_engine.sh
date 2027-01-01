@@ -20,17 +20,29 @@ git apply --whitespace=nowarn "$PATCH"
 make -j"$JOBS"
 mkdir -p "$DST"
 
+copy_gui_data() {
+  local dest="$1"
+  mkdir -p "$dest"
+  cp -f gui/themes/gui-icons.dat gui/themes/translations.dat gui/themes/shaders.dat "$dest/"
+  cp -f gui/themes/*.zip "$dest/"
+}
+
 OS="$(uname -s)"
 if [ "$OS" = "Darwin" ]; then
   if [ -d scummvm.app ]; then
     rm -rf "$DST/scummvm.app"
     cp -R scummvm.app "$DST/scummvm.app"
+    copy_gui_data "$DST/scummvm.app/Contents/Resources"
   else
     cp scummvm "$DST/scummvm"
+    strip "$DST/scummvm" || true
+    copy_gui_data "$DST"
   fi
 elif [ "$OS" = "Linux" ]; then
   cp scummvm "$DST/scummvm"
   chmod +x "$DST/scummvm"
+  strip "$DST/scummvm" || true
+  copy_gui_data "$DST"
 else
   cp scummvm.exe "$DST/scummvm.exe"
   strip "$DST/scummvm.exe" || true

@@ -359,7 +359,16 @@ class App(tk.Tk):
             messagebox.showerror(self.t("title"), self.t("missing_game") + "\n" + str(exc))
             return
         saves = PROFILES / self.edition.get() / "saves"
-        args = [str(engine), "--config=" + str(cfg), "--savepath=" + str(saves)]
+        theme = engine.parent
+        if engine.name == "scummvm" and (engine.parent / "Resources").is_dir():
+            theme = engine.parent / "Resources"
+        args = [
+            str(engine),
+            "--config=" + str(cfg),
+            "--savepath=" + str(saves),
+            "--themepath=" + str(theme),
+            "--extrapath=" + str(theme),
+        ]
         if not settings:
             args += ["--path=" + str(game_dir(self.edition.get()))]
             if slot is not None:

@@ -15,6 +15,10 @@ OS="$(uname -s)"
 if [ "$OS" = "Linux" ]; then
   g++ -w -O3 -std=c++17 -fPIC -shared -o "$DST/librmai.so" rmai.cpp -I"$ORT_INC" -ldl -lpthread
 elif [ "$OS" = "Darwin" ]; then
+  if [ ! -f "$ORT_INC/onnxruntime_c_api.h" ]; then
+    echo "ONNX Runtime headers missing; Intel Mac AI runtime skipped."
+    exit 0
+  fi
   c++ -w -O3 -std=c++17 -shared -o "$DST/librmai.dylib" rmai.cpp -I"$ORT_INC"
 else
   g++ -w -O3 -std=c++17 -shared -o rmai.new.dll rmai.cpp -I"$ORT_INC" -static -static-libgcc -static-libstdc++

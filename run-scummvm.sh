@@ -15,4 +15,8 @@ if [ ! -f "$ROOT/profiles/generic/scummvm.ini" ]; then
 fi
 export LD_LIBRARY_PATH="$ROOT/engine-rm/lib:$ROOT/models:${LD_LIBRARY_PATH:-}"
 export DYLD_LIBRARY_PATH="$ROOT/engine-rm/lib:$ROOT/models:${DYLD_LIBRARY_PATH:-}"
-exec "$ENGINE" --config="$ROOT/profiles/generic/scummvm.ini" --savepath="$ROOT/profiles/generic/saves"
+THEME="$ROOT/engine-rm"
+if [ -d "$ROOT/engine-rm/scummvm.app/Contents/Resources" ]; then
+  THEME="$ROOT/engine-rm/scummvm.app/Contents/Resources"
+fi
+exec "$ENGINE" --config="$ROOT/profiles/generic/scummvm.ini" --savepath="$ROOT/profiles/generic/saves" --themepath="$THEME" --extrapath="$THEME"
