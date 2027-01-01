@@ -25,7 +25,9 @@ copy_mac() {
       /usr/lib/*|/System/*|@*) continue ;;
     esac
     if [ -f "$lib" ]; then
-      cp -f "$lib" "$DST/lib/$(basename "$lib")"
+      dest="$DST/lib/$(basename "$lib")"
+      cp -f "$lib" "$dest"
+      chmod u+w "$dest" || true
     fi
   done
 }

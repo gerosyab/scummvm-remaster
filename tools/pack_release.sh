@@ -16,11 +16,10 @@ done
 [ -f "$ROOT/Indiana4.exe" ] && cp "$ROOT/Indiana4.exe" "$OUT/"
 mkdir -p "$OUT/engine-rm" "$OUT/profiles" "$OUT/games/atlantis-ko" "$OUT/games/atlantis-en"
 if [ -d "$ROOT/engine-rm" ]; then
+  # Homebrew dylibs can be read-only. Make the copy writable before any recopy.
+  chmod -R u+w "$ROOT/engine-rm" 2>/dev/null || true
   cp -R "$ROOT/engine-rm/." "$OUT/engine-rm/"
-fi
-if [ -d "$ROOT/engine-rm/lib" ]; then
-  mkdir -p "$OUT/engine-rm/lib"
-  cp -R "$ROOT/engine-rm/lib/." "$OUT/engine-rm/lib/"
+  chmod -R u+w "$OUT/engine-rm" 2>/dev/null || true
 fi
 rm -f "$OUT/engine-rm/.gitkeep"
 # Keep the runtime that matches the package.
