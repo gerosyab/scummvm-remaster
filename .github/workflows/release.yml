@@ -38,6 +38,10 @@ jobs:
 
       - name: Install macOS dependencies
         if: runner.os == 'macOS'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
         run: brew install sdl2 freetype fluid-synth libpng jpeg-turbo libogg libvorbis flac libmad pkg-config
 
       - name: Install Windows dependencies
