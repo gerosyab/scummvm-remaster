@@ -125,11 +125,7 @@ Git 저장소에는 엔진 실행 파일과 `Indiana4.exe`가 없습니다. 바�
 
 미리 빌드한 파일을 쓰는 경우:
 
-1. [Releases](https://github.com/gerosyab/scummvm-remaster/releases)에서 운영체제에 맞는 압축 파일을 받습니다.
-   - Windows: `scummvm-remaster-windows-x64.zip`
-   - Linux: `scummvm-remaster-linux-x64.tar.gz`
-   - macOS Apple Silicon: `scummvm-remaster-macos-arm64.tar.gz`
-   - macOS Intel: `scummvm-remaster-macos-x64.tar.gz`
+1. [Releases](https://github.com/gerosyab/scummvm-remaster/releases)에서 압축 파일을 받습니다. 현재 올라간 미리 빌드 파일은 Windows용 `scummvm-remaster-windows-x64.zip`입니다. macOS와 Linux는 같은 소스에서 `bash tools/build_engine.sh`로 엔진을 빌드한 뒤 `./indiana4.sh`로 실행합니다.
 2. 압축을 풉니다.
 3. 게임 파일을 넣습니다. 자세한 내용은 [게임 파일](#게임-파일)을 보세요.
    - 한글판: `games/atlantis-ko/`

@@ -57,11 +57,7 @@ The Git repository does not contain the engine executable or `Indiana4.exe`. Dow
 
 Using a prebuilt package:
 
-1. Download the archive for your system from [Releases](https://github.com/gerosyab/scummvm-remaster/releases).
-   - Windows: `scummvm-remaster-windows-x64.zip`
-   - Linux: `scummvm-remaster-linux-x64.tar.gz`
-   - macOS Apple Silicon: `scummvm-remaster-macos-arm64.tar.gz`
-   - macOS Intel: `scummvm-remaster-macos-x64.tar.gz`
+1. Download the archive from [Releases](https://github.com/gerosyab/scummvm-remaster/releases). The prebuilt package currently published there is the Windows file `scummvm-remaster-windows-x64.zip`. On macOS and Linux, build the engine from the same source with `bash tools/build_engine.sh`, then run `./indiana4.sh`.
 2. Extract it.
 3. Put the game files in place:
    - Korean edition: `games/atlantis-ko/`
